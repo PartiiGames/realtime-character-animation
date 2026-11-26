@@ -1,0 +1,43 @@
+[package]
+name = "realtime-character-animation"
+version = "0.1.2"
+edition = "2024"
+authors = ["Partii Games"]
+license = "MIT OR Apache-2.0"
+description = "Generates new full-body character motion from commands (run, sit, grab) with a neural model, not clip playback: NVIDIA MotionBricks on the GPU with burn (CPU + wgpu), native and in the browser via WebGPU."
+repository = "https://github.com/PartiiGames/realtime-character-animation"
+homepage = "https://partii.games"
+documentation = "https://docs.rs/realtime-character-animation"
+readme = "README.md"
+keywords = ["motion-synthesis", "motion-generation", "neural", "retargeting", "humanoid"]
+categories = ["game-development", "graphics", "science", "wasm"]
+
+[features]
+default = ["ndarray"]
+# backend of the main device: burn's ndarray (CPU) or wgpu (Vulkan/Metal/DX12 natively, WebGPU in wasm)
+ndarray = ["burn/ndarray"]
+wgpu = ["burn/wgpu", "burn/fusion", "burn/autotune", "burn/persistence", "burn/extension", "dep:burn-wgpu", "model/wgpu"]
+# no autotune: kernels picked up front (first-generation latency; what the browser build uses)
+wgpu-noat = ["burn/wgpu", "burn/fusion", "burn/extension", "dep:burn-wgpu", "model/wgpu-noat"]
+# Regeneration only (Partii): build the model from MOTIONII_ONNX with burn-onnx instead of the pre-generated code
+# (realtime-character-animation-model's build.rs). `int8` and `cputail` pick that build's configuration; no-ops otherwise.
+regen = ["model/regen"]
+int8 = ["model/int8"]
+cputail = ["model/cputail"]
+
+[dependencies]
+model = { package = "realtime-character-animation-model", version = "0.1.2" }
+burn = { version = "0.22.1", default-features = false, features = ["std"] }
+burn-store = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+# only for RuntimeOptions (memory pool config) on the wgpu builds
+burn-wgpu = { version = "0.22.1", default-features = false, features = ["std"], optional = true }
+
+[dev-dependencies]
+# examples/generate.rs: download the pack over HTTPS
+ureq = "2"
+
+[[example]]
+name = "generate"
